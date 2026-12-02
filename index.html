@@ -39,26 +39,70 @@ async function login() {
 }
 function salir() { localStorage.removeItem('ses'); S('est', null); ses = null; ui(); }
 
+
 async function scan() {
+  let stream;
+
   try {
-    const v = $('cam'); v.hidden = false;
-    v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); await v.play();
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    const v = $('cam');
+    v.hidden = false;
+    v.muted = true;
+    v.setAttribute('playsinline', '');
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' } }
+    });
+
+    v.srcObject = stream;
+    await v.play();
+
+    const c = document.createElement('canvas');
+    const x = c.getContext('2d', { willReadFrequently: true });
+
+    if (!x) throw new Error('No se pudo iniciar el lector QR.');
+
     const tick = () => {
-      if (v.readyState === 4) {
-        c.width = v.videoWidth; c.height = v.videoHeight; x.drawImage(v, 0, 0);
-        const q = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (v.readyState >= 2 && v.videoWidth > 0) {
+        c.width = v.videoWidth;
+        c.height = v.videoHeight;
+        x.drawImage(v, 0, 0);
+
+        const q = jsQR(
+          x.getImageData(0, 0, c.width, c.height).data,
+          c.width,
+          c.height
+        );
+
         if (q && q.data.split('.').length === 3) {
-          v.srcObject.getTracks().forEach(t => t.stop());
-          cola.push({ token: q.data, dni: ses.dni, cred: ses.cred }); S('cola', cola);
-          ui('QR leído.'); sync(); return;
+          stream.getTracks().forEach(t => t.stop());
+          v.srcObject = null;
+
+          cola.push({
+            token: q.data,
+            dni: ses.dni,
+            cred: ses.cred
+          });
+
+          S('cola', cola);
+          ui('QR leído. Registrando asistencia...');
+          sync();
+          return;
         }
       }
+
       requestAnimationFrame(tick);
     };
+
     tick();
-  } catch { alert('No se pudo usar la cámara. Revisá el permiso del navegador.'); }
+
+  } catch (err) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+
+    alert('Error de cámara: ' + err.name + ' - ' + err.message);
+  }
 }
+
 
 async function sync() {
   let m = '';
