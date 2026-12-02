@@ -11,7 +11,7 @@ button{font-weight:600;cursor:pointer}
 video{width:100%;border-radius:12px}ul{padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}li{list-style:none}
 </style></head><body>
 <h1>Asistencia</h1><div id="v"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbzmZglFqHPjIpCjnMm2Bv6MlxVZzB_x88J4mY9iU_rao4_JBzRmi3btgBQIzuOlIjHZlA/exec';const $ = i => document.getElementById(i), L = k => JSON.parse(localStorage.getItem(k) || 'null'), S = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 let ses = L('ses'), cola = L('cola') || [], dev = L('dev');
