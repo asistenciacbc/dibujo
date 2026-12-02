@@ -183,7 +183,18 @@ async function abrir() {
     id = r.id;
     last = null;
 
-    $('t').textContent = 'Clase ' + id;
+    const fecha = id.substring(0, 8);
+const fechaLocal = new Date(
+  Number(fecha.substring(0, 4)),
+  Number(fecha.substring(4, 6)) - 1,
+  Number(fecha.substring(6, 8))
+);
+$('t').textContent = fechaLocal.toLocaleDateString('es-AR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric'
+});
     $('mensaje').textContent = 'Clase abierta. Esperando alumnos...';
 
     clearInterval(tm);
