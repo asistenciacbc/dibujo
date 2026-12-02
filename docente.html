@@ -87,10 +87,17 @@ button {
   padding: 12px;
   border-bottom: 1px solid #444;
   font-size: 17px;
+  color: #fff;
+  background: #1b1b1b;
 }
 
 #lista li:nth-child(odd) {
-  background: #222;
+  background: #292929;
+  color: #fff;
+}
+
+  #lista:empty::after {
+  color: #aaa;
 }
 
 #lista:empty::after {
