@@ -1,29 +1,253 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Panel docente</title>
-<style>:root{color-scheme:light dark;font-family:system-ui,sans-serif}body{text-align:center;padding:16px}
-#qr{display:inline-block;background:#fff;padding:16px;border-radius:8px;margin:12px}button{font-size:18px;padding:10px 20px;margin:6px}</style></head><body>
-<h1 id="t">Panel docente</h1>
-<button onclick="abrir()">Abrir clase</button><button onclick="cerrar()">Cerrar clase</button>
-<div id="qr"></div><p id="m"></p>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
-const API = 'https://script.google.com/macros/s/AKfycbzmZglFqHPjIpCjnMm2Bv6MlxVZzB_x88J4mY9iU_rao4_JBzRmi3btgBQIzuOlIjHZlA/exec';const $ = i => document.getElementById(i);
-const call = async b => (await fetch(API, { method: 'POST', body: JSON.stringify(b) })).json();
-let clave, id, tm, last;
-async function abrir() {
-  clave = prompt('Clave docente'); const r = await call({ a: 'abrir', clave });
-  if (r.error) return alert(r.error);
-  id = r.id; $('t').textContent = 'Clase ' + id; tick(); clearInterval(tm); tm = setInterval(tick, 4000);
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel docente</title>
+
+<style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
 }
+
+body {
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 20px;
+  text-align: center;
+  color: #222;
+}
+
+h1 {
+  margin-bottom: 24px;
+}
+
+.botones {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+button {
+  flex: 1;
+  font-size: 17px;
+  padding: 13px 8px;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.abrir {
+  background: #2e7d32;
+  color: white;
+}
+
+.cerrar {
+  background: #c62828;
+  color: white;
+}
+
+#qr {
+  display: inline-block;
+  background: white;
+  padding: 16px;
+  border-radius: 10px;
+  margin: 10px auto 20px;
+}
+
+#qr img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#qr canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+#contador {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 18px 0;
+}
+
+#lista {
+  text-align: left;
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+
+#lista li {
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+  font-size: 17px;
+}
+
+#lista li:nth-child(odd) {
+  background: #f3f3f3;
+}
+
+#lista:empty::after {
+  content: "Todavía no hay alumnos presentes.";
+  display: block;
+  text-align: center;
+  color: #777;
+  padding: 15px;
+}
+
+#mensaje {
+  color: #666;
+  margin: 12px 0;
+}
+
+@media(max-width:380px) {
+  button {
+    font-size: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1 id="t">Panel docente</h1>
+
+<div class="botones">
+  <button class="abrir" onclick="abrir()">Abrir clase</button>
+  <button class="cerrar" onclick="cerrar()">Cerrar clase</button>
+</div>
+
+<h2>Código QR de asistencia</h2>
+
+<div id="qr"></div>
+
+<p id="mensaje"></p>
+
+<div id="contador">Presentes: 0</div>
+
+<h2>Alumnos presentes</h2>
+
+<ul id="lista"></ul>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzmZglFqHPjIpCjnMm2Bv6MlxVZzB_x88J4mY9iU_rao4_JBzRmi3btgBQIzuOlIjHZlA/exec';
+
+const $ = i => document.getElementById(i);
+
+const call = async b =>
+  (await fetch(API, {
+    method: 'POST',
+    body: JSON.stringify(b)
+  })).json();
+
+let clave, id, tm, last;
+
+function mostrarPresentes(alumnos, cantidad) {
+  $('contador').textContent = 'Presentes: ' + cantidad;
+
+  const lista = $('lista');
+  lista.innerHTML = '';
+
+  (alumnos || []).forEach((nombre, i) => {
+    const li = document.createElement('li');
+    li.textContent = (i + 1) + '. ' + nombre;
+    lista.appendChild(li);
+  });
+}
+
+async function abrir() {
+  clave = prompt('Clave docente');
+
+  if (!clave) return;
+
+  try {
+    const r = await call({ a: 'abrir', clave });
+
+    if (r.error) return alert(r.error);
+
+    id = r.id;
+    last = null;
+
+    $('t').textContent = 'Clase ' + id;
+    $('mensaje').textContent = 'Clase abierta. Esperando alumnos...';
+
+    clearInterval(tm);
+    await tick();
+
+    tm = setInterval(tick, 4000);
+
+  } catch {
+    alert('No se pudo conectar con el servidor.');
+  }
+}
+
 async function tick() {
   try {
-    const r = await call({ a: 'token', clave, id }); if (!r.t) return;
-    if (r.t !== last) { last = r.t; $('qr').innerHTML = ''; new QRCode($('qr'), { text: r.t, width: 380, height: 380, correctLevel: QRCode.CorrectLevel.L }); }
-    $('m').textContent = 'Presentes: ' + r.n;
-  } catch { $('m').textContent = 'Sin conexión…'; }
+    const r = await call({ a: 'token', clave, id });
+
+    if (r.error) {
+      $('mensaje').textContent = r.error;
+      return;
+    }
+
+    if (!r.t) return;
+
+    if (r.t !== last) {
+      last = r.t;
+      $('qr').innerHTML = '';
+
+      new QRCode($('qr'), {
+        text: r.t,
+        width: 380,
+        height: 380,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    mostrarPresentes(r.alumnos, r.n);
+
+  } catch {
+    $('mensaje').textContent = 'Sin conexión...';
+  }
 }
+
 async function cerrar() {
-  clearInterval(tm); const r = await call({ a: 'cerrar', clave, id });
-  $('qr').innerHTML = ''; $('m').textContent = 'Clase cerrada. Presentes: ' + r.n;
+  if (!id || !clave) {
+    alert('Primero tenés que abrir una clase.');
+    return;
+  }
+
+  if (!confirm('¿Querés cerrar la clase?')) return;
+
+  clearInterval(tm);
+
+  try {
+    const r = await call({ a: 'cerrar', clave, id });
+
+    if (r.error) {
+      alert(r.error);
+      return;
+    }
+
+    $('qr').innerHTML = '';
+    mostrarPresentes(r.alumnos, r.n);
+
+    $('mensaje').textContent = 'Clase cerrada correctamente.';
+
+    id = null;
+
+  } catch {
+    $('mensaje').textContent = 'No se pudo cerrar la clase. Revisá la conexión.';
+  }
 }
-</script></body></html>
+</script>
+
+</body>
+</html>
