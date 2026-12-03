@@ -138,7 +138,9 @@ button {
 <h1 id="t">Panel docente</h1>
 
 <div class="botones">
-  <button class="abrir" onclick="abrir()">Abrir clase</button>
+  <button id="btnAbrir" class="abrir" onclick="abrir()">
+    Abrir clase
+  </button>
 </div>
 
 <h2>Código QR de asistencia</h2>
@@ -162,6 +164,8 @@ button {
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbzmZglFqHPjIpCjnMm2Bv6MlxVZzB_x88J4mY9iU_rao4_JBzRmi3btgBQIzuOlIjHZlA/exec';
 
+const CLAVE_SESION = 'claseActivaDocente';
+
 const $ = i => document.getElementById(i);
 
 const call = async b =>
@@ -170,16 +174,35 @@ const call = async b =>
     body: JSON.stringify(b)
   })).json();
 
-let clave, id, tm, last;
+let clave = null;
+let id = null;
+let tm = null;
+let last = null;
+let activo = false;
 
 function pedirClaveDocente() {
-  if (clave) return clave;
-
   const c = prompt('Ingresá la CLAVE docente');
 
   if (!c) return null;
 
   return c;
+}
+
+function mostrarFecha(claseId) {
+  const fecha = claseId.substring(0, 8);
+
+  const fechaLocal = new Date(
+    Number(fecha.substring(0, 4)),
+    Number(fecha.substring(4, 6)) - 1,
+    Number(fecha.substring(6, 8))
+  );
+
+  $('t').textContent = fechaLocal.toLocaleDateString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
 }
 
 function mostrarPresentes(alumnos, cantidad) {
@@ -195,6 +218,17 @@ function mostrarPresentes(alumnos, cantidad) {
   });
 }
 
+function iniciarPolling() {
+  clearInterval(tm);
+  activo = true;
+
+  tick().then(() => {
+    if (activo) {
+      tm = setInterval(tick, 4000);
+    }
+  });
+}
+
 async function abrir() {
   clave = pedirClaveDocente();
 
@@ -203,46 +237,67 @@ async function abrir() {
   try {
     const r = await call({ a: 'abrir', clave });
 
-    if (r.error) return alert(r.error);
+    if (r.error) {
+      alert(r.error);
+      return;
+    }
 
     id = r.id;
+
+    // Guardamos solamente el ID de la clase.
+    sessionStorage.setItem(CLAVE_SESION, id);
+
     last = null;
 
-    const fecha = id.substring(0, 8);
-
-    const fechaLocal = new Date(
-      Number(fecha.substring(0, 4)),
-      Number(fecha.substring(4, 6)) - 1,
-      Number(fecha.substring(6, 8))
-    );
-
-    $('t').textContent = fechaLocal.toLocaleDateString('es-AR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
+    mostrarFecha(id);
 
     $('mensaje').textContent = 'Clase abierta. Esperando alumnos...';
+    $('btnAbrir').textContent = 'Clase activa';
 
-    clearInterval(tm);
-    await tick();
-
-    tm = setInterval(tick, 4000);
+    iniciarPolling();
 
   } catch {
     alert('No se pudo conectar con el servidor.');
   }
 }
 
+async function retomarClase() {
+  const claseGuardada = sessionStorage.getItem(CLAVE_SESION);
+
+  if (!claseGuardada) {
+    $('mensaje').textContent = 'No hay una clase guardada para retomar.';
+    return;
+  }
+
+  clave = pedirClaveDocente();
+
+  if (!clave) return;
+
+  id = claseGuardada;
+  last = null;
+
+  mostrarFecha(id);
+
+  $('mensaje').textContent = 'Recuperando clase...';
+  $('btnAbrir').textContent = 'Clase activa';
+
+  iniciarPolling();
+}
+
 async function tick() {
+  if (!activo || !id || !clave) return;
+
   try {
     const r = await call({ a: 'token', clave, id });
 
     if (r.error) {
       $('mensaje').textContent = r.error;
       $('qr').innerHTML = '';
+
       clearInterval(tm);
+      activo = false;
+
+      $('btnAbrir').textContent = 'Retomar clase';
       return;
     }
 
@@ -260,12 +315,31 @@ async function tick() {
       });
     }
 
+    $('mensaje').textContent = 'Clase activa. Esperando alumnos...';
+
     mostrarPresentes(r.alumnos, r.n);
 
   } catch {
     $('mensaje').textContent = 'Sin conexión...';
   }
 }
+
+// Recuperar la clase al regresar desde claves.html.
+async function recuperarSesion() {
+  const claseGuardada = sessionStorage.getItem(CLAVE_SESION);
+
+  if (!claseGuardada) return;
+
+  id = claseGuardada;
+  mostrarFecha(id);
+
+  $('btnAbrir').textContent = 'Retomar clase';
+  $('mensaje').textContent = 'Hay una clase guardada. Verificando acceso...';
+
+  await retomarClase();
+}
+
+recuperarSesion();
 </script>
 
 </body>
