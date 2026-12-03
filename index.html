@@ -98,6 +98,7 @@ button.secundario:active {
   background: #333;
 }
 
+/* Resumen de faltas */
 .estado {
   padding: 16px;
   border-radius: 10px;
@@ -113,7 +114,7 @@ button.secundario:active {
 }
 
 .amarillo {
-  background: #ffd54f;
+  background: #ffb74d;
 }
 
 .rojo {
@@ -125,20 +126,57 @@ video {
   border-radius: 10px;
 }
 
-ul {
+/* Historial de clases */
+.historial {
+  list-style: none;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  gap: 6px;
+  margin: 14px 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
-li {
-  list-style: none;
+.historial li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   background: #1b1b1b;
-  border-radius: 6px;
-  padding: 8px;
-  text-align: center;
+  border-radius: 8px;
+  padding: 12px 14px;
   color: #fff;
+}
+
+.fecha {
+  font-weight: 600;
+}
+
+.resultado {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.presente {
+  color: #81c784;
+}
+
+.ausente {
+  color: #e57373;
+}
+
+.anulada {
+  color: #aaa;
+}
+
+.fila-anulada {
+  background: #292929 !important;
+}
+
+.sin-clases {
+  text-align: center;
+  color: #aaa;
+  background: #1b1b1b;
+  padding: 14px;
+  border-radius: 8px;
 }
 
 @media(max-width:380px) {
@@ -190,7 +228,34 @@ function ui(msg = '') {
        <video id="cam" playsinline hidden></video>
        <p>${msg}</p>
        ${cola.length ? `<p>${cola.length} asistencia(s) guardada(s) en este celular. Se envían al volver la conexión: abrí esta página cuando tengas señal.</p>` : ''}
-       ${e ? `<div class="estado ${e.color}">Faltas este año: ${e.faltas}</div><ul>${e.lista.map(x => `<li>${x.f} ${x.p ? '✅' : '❌'}</li>`).join('')}</ul>` : ''}
+       ${e ? `
+         <div class="estado ${e.color}">
+           Faltas acumuladas: ${e.faltas}
+         </div>
+         ${e.lista.length
+           ? `<ul class="historial">
+               ${e.lista.map(x => {
+                 const estado = x.estado || (x.p ? 'presente' : 'ausente');
+
+                 const datos = {
+                   presente: ['Presente', '✅', 'presente'],
+                   ausente: ['Ausente', '❌', 'ausente'],
+                   anulada: ['Anulada', '—', 'anulada']
+                 };
+
+                 const d = datos[estado] || datos.ausente;
+
+                 return `
+                   <li class="${estado === 'anulada' ? 'fila-anulada' : ''}">
+                     <span class="fecha">${x.f}</span>
+                     <span class="resultado ${d[2]}">${d[1]} ${d[0]}</span>
+                   </li>
+                 `;
+               }).join('')}
+             </ul>`
+           : '<div class="sin-clases">Todavía no hay clases dictadas.</div>'
+         }
+       ` : ''}
        <button class="secundario" onclick="salir()">Cerrar sesión</button>`;
 }
 
