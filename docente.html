@@ -427,11 +427,17 @@ async function restablecerClave() {
     alert(
       'CLAVE restablecida correctamente.\n\n' +
       r.nombre +
-      ' ya puede ingresar con su DNI y elegir una nueva CLAVE de 4 a 6 dígitos.'
+      ' ya puede ingresar con su DNI y elegir una CLAVE nueva de 4 a 6 dígitos.'
     );
 
-    alumnoEncontrado.tieneClave = false;
-    buscarAlumno();
+    // Limpiar la búsqueda después de confirmar
+    alumnoEncontrado = null;
+    $('dniAdmin').value = '';
+    $('resultado').innerHTML = '';
+    $('resultado').style.display = 'none';
+
+    // Dejar el cursor listo para el próximo alumno
+    $('dniAdmin').focus();
 
   } catch {
     alert('No se pudo restablecer la CLAVE. Revisá la conexión.');
