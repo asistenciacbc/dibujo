@@ -27,7 +27,7 @@ body {
   max-height: 127px;
   object-fit: contain;
   display: block;
-margin: 40px auto 0;
+  margin: 40px auto 0;
 }
 
 h1 {
@@ -85,6 +85,19 @@ button:active {
   background: #256628;
 }
 
+button.secundario {
+  background: #444;
+  color: #fff;
+}
+
+button.secundario:hover {
+  background: #555;
+}
+
+button.secundario:active {
+  background: #333;
+}
+
 .estado {
   padding: 16px;
   border-radius: 10px;
@@ -138,7 +151,6 @@ li {
 
 <body>
 
-
 <h1>Asistencia</h1>
 
 <div id="v"></div>
@@ -179,7 +191,7 @@ function ui(msg = '') {
        <p>${msg}</p>
        ${cola.length ? `<p>${cola.length} asistencia(s) guardada(s) en este celular. Se envían al volver la conexión: abrí esta página cuando tengas señal.</p>` : ''}
        ${e ? `<div class="estado ${e.color}">Faltas este año: ${e.faltas}</div><ul>${e.lista.map(x => `<li>${x.f} ${x.p ? '✅' : '❌'}</li>`).join('')}</ul>` : ''}
-       <button onclick="salir()">Cerrar sesión</button>`;
+       <button class="secundario" onclick="salir()">Cerrar sesión</button>`;
 }
 
 async function login() {
@@ -318,6 +330,7 @@ if ('serviceWorker' in navigator) {
 ui();
 sync();
 </script>
+
 <img class="logo" src="logo.svg" alt="Logo de la cátedra">
 
 </body>
