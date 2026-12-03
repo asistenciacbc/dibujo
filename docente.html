@@ -25,6 +25,10 @@ h1 {
   margin-bottom: 24px;
 }
 
+h2 {
+  margin-top: 28px;
+}
+
 .botones {
   display: flex;
   gap: 10px;
@@ -46,9 +50,8 @@ button {
   color: white;
 }
 
-.cerrar {
-  background: #c62828;
-  color: white;
+.abrir:hover {
+  background: #388e3c;
 }
 
 #qr {
@@ -93,11 +96,6 @@ button {
 
 #lista li:nth-child(odd) {
   background: #292929;
-  color: #fff;
-}
-
-  #lista:empty::after {
-  color: #aaa;
 }
 
 #lista:empty::after {
@@ -109,8 +107,79 @@ button {
 }
 
 #mensaje {
-  color: #666;
+  color: #aaa;
   margin: 12px 0;
+}
+
+.admin {
+  margin-top: 45px;
+  padding: 20px;
+  background: #1b1b1b;
+  border: 1px solid #333;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.admin h2 {
+  text-align: center;
+  margin-top: 0;
+}
+
+.admin p {
+  color: #bbb;
+  line-height: 1.5;
+}
+
+.admin input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 17px;
+  padding: 13px;
+  margin: 12px 0;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #111;
+  color: white;
+}
+
+.admin input:focus {
+  outline: none;
+  border-color: #4caf50;
+}
+
+.buscar {
+  background: #444;
+  color: white;
+  width: 100%;
+}
+
+.buscar:hover {
+  background: #555;
+}
+
+.restablecer {
+  background: #8b3030;
+  color: white;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.restablecer:hover {
+  background: #a33b3b;
+}
+
+#resultado {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #292929;
+  line-height: 1.5;
+  display: none;
+}
+
+#resultado button {
+  width: 100%;
 }
 
 @media(max-width:380px) {
@@ -141,6 +210,30 @@ button {
 
 <ul id="lista"></ul>
 
+<section class="admin">
+
+  <h2>Administrar claves</h2>
+
+  <p>
+    Desde acá podés buscar un alumno y restablecer su CLAVE
+    si la olvidó.
+  </p>
+
+  <input
+    id="dniAdmin"
+    inputmode="numeric"
+    placeholder="DNI del alumno"
+    autocomplete="off"
+  >
+
+  <button class="buscar" onclick="buscarAlumno()">
+    Buscar alumno
+  </button>
+
+  <div id="resultado"></div>
+
+</section>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
@@ -155,6 +248,17 @@ const call = async b =>
   })).json();
 
 let clave, id, tm, last;
+let alumnoEncontrado = null;
+
+function pedirClaveDocente() {
+  if (clave) return clave;
+
+  const c = prompt('Ingresá la CLAVE docente');
+
+  if (!c) return null;
+
+  return c;
+}
 
 function mostrarPresentes(alumnos, cantidad) {
   $('contador').textContent = 'Presentes: ' + cantidad;
@@ -170,7 +274,7 @@ function mostrarPresentes(alumnos, cantidad) {
 }
 
 async function abrir() {
-  clave = prompt('Clave docente');
+  clave = pedirClaveDocente();
 
   if (!clave) return;
 
@@ -183,17 +287,20 @@ async function abrir() {
     last = null;
 
     const fecha = id.substring(0, 8);
-const fechaLocal = new Date(
-  Number(fecha.substring(0, 4)),
-  Number(fecha.substring(4, 6)) - 1,
-  Number(fecha.substring(6, 8))
-);
-$('t').textContent = fechaLocal.toLocaleDateString('es-AR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric'
-});
+
+    const fechaLocal = new Date(
+      Number(fecha.substring(0, 4)),
+      Number(fecha.substring(4, 6)) - 1,
+      Number(fecha.substring(6, 8))
+    );
+
+    $('t').textContent = fechaLocal.toLocaleDateString('es-AR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
     $('mensaje').textContent = 'Clase abierta. Esperando alumnos...';
 
     clearInterval(tm);
@@ -212,6 +319,8 @@ async function tick() {
 
     if (r.error) {
       $('mensaje').textContent = r.error;
+      $('qr').innerHTML = '';
+      clearInterval(tm);
       return;
     }
 
@@ -236,33 +345,96 @@ async function tick() {
   }
 }
 
-async function cerrar() {
-  if (!id || !clave) {
-    alert('Primero tenés que abrir una clase.');
+async function buscarAlumno() {
+  const dni = $('dniAdmin').value.replace(/\D/g, '');
+
+  if (!dni) {
+    alert('Ingresá el DNI del alumno.');
     return;
   }
 
-  if (!confirm('¿Querés cerrar la clase?')) return;
+  const c = pedirClaveDocente();
 
-  clearInterval(tm);
+  if (!c) return;
+
+  clave = c;
 
   try {
-    const r = await call({ a: 'cerrar', clave, id });
+    const r = await call({
+      a: 'buscarAlumno',
+      dni,
+      clave
+    });
+
+    if (r.error) {
+      alumnoEncontrado = null;
+      $('resultado').style.display = 'block';
+      $('resultado').textContent = r.error;
+      return;
+    }
+
+    alumnoEncontrado = r;
+
+    $('resultado').style.display = 'block';
+    $('resultado').innerHTML = '';
+
+    const nombre = document.createElement('p');
+    nombre.textContent = 'Alumno: ' + r.nombre;
+
+    const documento = document.createElement('p');
+    documento.textContent = 'DNI: ' + r.dni;
+
+    const estado = document.createElement('p');
+    estado.textContent = r.tieneClave
+      ? 'Tiene una CLAVE registrada.'
+      : 'Todavía no tiene una CLAVE registrada.';
+
+    const boton = document.createElement('button');
+    boton.className = 'restablecer';
+    boton.textContent = 'Restablecer CLAVE';
+    boton.onclick = restablecerClave;
+
+    $('resultado').append(nombre, documento, estado, boton);
+
+  } catch {
+    alert('No se pudo conectar con el servidor.');
+  }
+}
+
+async function restablecerClave() {
+  if (!alumnoEncontrado) return;
+
+  const confirmar = confirm(
+    '¿Querés restablecer la CLAVE de ' +
+    alumnoEncontrado.nombre +
+    '?\n\nEl alumno tendrá que ingresar nuevamente y elegir una CLAVE nueva.'
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const r = await call({
+      a: 'restablecerClave',
+      dni: alumnoEncontrado.dni,
+      clave
+    });
 
     if (r.error) {
       alert(r.error);
       return;
     }
 
-    $('qr').innerHTML = '';
-    mostrarPresentes(r.alumnos, r.n);
+    alert(
+      'CLAVE restablecida correctamente.\n\n' +
+      r.nombre +
+      ' ya puede ingresar con su DNI y elegir una nueva CLAVE de 4 a 6 dígitos.'
+    );
 
-    $('mensaje').textContent = 'Clase cerrada correctamente.';
-
-    id = null;
+    alumnoEncontrado.tieneClave = false;
+    buscarAlumno();
 
   } catch {
-    $('mensaje').textContent = 'No se pudo cerrar la clase. Revisá la conexión.';
+    alert('No se pudo restablecer la CLAVE. Revisá la conexión.');
   }
 }
 </script>
