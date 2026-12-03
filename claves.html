@@ -1,0 +1,283 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administrar claves</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 20px;
+  background: #111;
+  color: #fff;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.descripcion {
+  color: #aaa;
+  line-height: 1.5;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.admin {
+  padding: 20px;
+  background: #1b1b1b;
+  border: 1px solid #333;
+  border-radius: 12px;
+}
+
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 17px;
+  padding: 13px;
+  margin: 12px 0;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #111;
+  color: white;
+}
+
+input:focus {
+  outline: none;
+  border-color: #4caf50;
+}
+
+button {
+  width: 100%;
+  font-size: 17px;
+  padding: 13px 8px;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.buscar {
+  background: #444;
+  color: white;
+}
+
+.buscar:hover {
+  background: #555;
+}
+
+.restablecer {
+  background: #8b3030;
+  color: white;
+  margin-top: 12px;
+}
+
+.restablecer:hover {
+  background: #a33b3b;
+}
+
+.volver {
+  background: #2e7d32;
+  color: white;
+  margin-top: 25px;
+}
+
+.volver:hover {
+  background: #388e3c;
+}
+
+#resultado {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #292929;
+  line-height: 1.5;
+  display: none;
+  overflow-wrap: anywhere;
+}
+
+#resultado p {
+  color: #ddd;
+}
+
+@media(max-width:380px) {
+  button {
+    font-size: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1>Administrar claves</h1>
+
+<p class="descripcion">
+  Buscá un alumno por su DNI para consultar el estado de su CLAVE
+  o restablecerla si la olvidó.
+</p>
+
+<section class="admin">
+
+  <input
+    id="dniAdmin"
+    inputmode="numeric"
+    placeholder="DNI del alumno"
+    autocomplete="off"
+  >
+
+  <button class="buscar" onclick="buscarAlumno()">
+    Buscar alumno
+  </button>
+
+  <div id="resultado"></div>
+
+</section>
+
+<button class="volver" onclick="location.href='docente.html'">
+  Volver al panel docente
+</button>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzmZglFqHPjIpCjnMm2Bv6MlxVZzB_x88J4mY9iU_rao4_JBzRmi3btgBQIzuOlIjHZlA/exec';
+
+const $ = i => document.getElementById(i);
+
+const call = async b =>
+  (await fetch(API, {
+    method: 'POST',
+    body: JSON.stringify(b)
+  })).json();
+
+let clave = null;
+let alumnoEncontrado = null;
+
+function pedirClaveDocente() {
+  if (clave) return clave;
+
+  const c = prompt('Ingresá la CLAVE docente');
+
+  if (!c) return null;
+
+  return c;
+}
+
+async function buscarAlumno() {
+  const dni = $('dniAdmin').value.replace(/\D/g, '');
+
+  if (!dni) {
+    alert('Ingresá el DNI del alumno.');
+    $('dniAdmin').focus();
+    return;
+  }
+
+  const c = pedirClaveDocente();
+
+  if (!c) return;
+
+  clave = c;
+
+  try {
+    const r = await call({
+      a: 'buscarAlumno',
+      dni,
+      clave
+    });
+
+    if (r.error) {
+      alumnoEncontrado = null;
+      $('resultado').style.display = 'block';
+      $('resultado').textContent = r.error;
+      return;
+    }
+
+    alumnoEncontrado = r;
+
+    $('resultado').style.display = 'block';
+    $('resultado').innerHTML = '';
+
+    const nombre = document.createElement('p');
+    nombre.textContent = 'Alumno: ' + r.nombre;
+
+    const documento = document.createElement('p');
+    documento.textContent = 'DNI: ' + r.dni;
+
+    const estado = document.createElement('p');
+    estado.textContent = r.tieneClave
+      ? 'Tiene una CLAVE registrada.'
+      : 'Todavía no tiene una CLAVE registrada.';
+
+    const boton = document.createElement('button');
+    boton.className = 'restablecer';
+    boton.textContent = 'Restablecer CLAVE';
+    boton.onclick = restablecerClave;
+
+    $('resultado').append(nombre, documento, estado, boton);
+
+  } catch {
+    alert('No se pudo conectar con el servidor.');
+  }
+}
+
+async function restablecerClave() {
+  if (!alumnoEncontrado) return;
+
+  const confirmar = confirm(
+    '¿Querés restablecer la CLAVE de ' +
+    alumnoEncontrado.nombre +
+    '?\n\nEl alumno tendrá que ingresar nuevamente y elegir una CLAVE nueva.'
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const r = await call({
+      a: 'restablecerClave',
+      dni: alumnoEncontrado.dni,
+      clave
+    });
+
+    if (r.error) {
+      alert(r.error);
+      return;
+    }
+
+    alert(
+      'CLAVE restablecida correctamente.\n\n' +
+      r.nombre +
+      ' ya puede ingresar con su DNI y elegir una CLAVE nueva de 4 a 6 dígitos.'
+    );
+
+    // Limpiar la búsqueda
+    alumnoEncontrado = null;
+    $('dniAdmin').value = '';
+    $('resultado').innerHTML = '';
+    $('resultado').style.display = 'none';
+
+    // Preparar el buscador para otro alumno
+    $('dniAdmin').focus();
+
+  } catch {
+    alert('No se pudo restablecer la CLAVE. Revisá la conexión.');
+  }
+}
+
+$('dniAdmin').addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    buscarAlumno();
+  }
+});
+</script>
+
+</body>
+</html>
